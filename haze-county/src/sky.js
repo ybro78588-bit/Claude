@@ -36,6 +36,7 @@ export function makeSky(sc,quality){
   sc.fog=new THREE.FogExp2('#a9bccb',.006);
   return {sun,hemi};
 }
+export function mapShadow(on){const s=sun.shadow.camera;const r=on?130:55;s.left=-r;s.right=r;s.top=r;s.bottom=-r;s.far=on?420:260;s.updateProjectionMatrix()}
 export function setShadows(q){sun.castShadow=q!=='low';const sz=q==='high'?2048:1024;if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}sun.shadow.mapSize.set(sz,sz)}
 const _c=new THREE.Color(),_d=new THREE.Vector3();
 function pal(el){

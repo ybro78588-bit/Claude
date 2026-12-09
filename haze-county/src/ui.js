@@ -4,9 +4,10 @@ import {S,BUS} from './state.js';
 import {FX,ING,IT,STRAINS,QN,QC,REP,CUST,FXDESC,RUMORS,CUST_LINES} from './data.js';
 import * as E from './econ.js';
 import {traits,describe} from './people.js';
-import {PL,buffList,held,hasBuff} from './player.js';
+import {PL,buffList,held,hasBuff,highLevel,highPrice} from './player.js';
 import {thiefSnatch,narcBust,leaveActor,shoo,meetActors,say,spawnDrop} from './actors.js';
 import {W,roadC,BX} from './world.js';
+import {FL} from './flair.js';
 import {sfx} from './audio.js';
 import {clamp,money,esc,fmtClock,pick,rr,ri,chance,wrapA,$} from './util.js';
 
@@ -44,6 +45,30 @@ const qTag=q=>`<b style="color:${QC[q]}">${QN[q]}</b>`;
 function slotHTML(it,i,{sel=false,key=null,attr=''}={}){return `<div class="slot ${sel?'sel':''}" ${attr}>${key!=null?`<span class="k">${key}</span>`:''}${it?`<div class="ico">${icon(it)}</div>${it.n>1?`<span class="n">${it.n}</span>`:''}${it.q!=null?`<span class="q" style="background:${QC[it.q]}"></span>`:''}`:''}</div>`}
 const custCol=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))%360;return `hsl(${h},55%,62%)`};
 
+// ---------- weed leaf svg / hype / map image ----------
+export function leafSVG(c='#9dff5c'){const L=[[-80,.42],[-55,.68],[-28,.9],[0,1],[28,.9],[55,.68],[80,.42]];return `<svg viewBox="-100 -105 200 150"><g fill="${c}">${L.map(([a,l])=>`<ellipse cx="0" cy="${-46*l}" rx="${10*l+3}" ry="${46*l}" transform="rotate(${a})"/>`).join('')}<rect x="-2.5" y="-4" width="5" height="40" rx="2"/></g></svg>`}
+let hypeT=0;export function hype(t,c='#9dff5c'){const el=$('#hype');el.innerHTML=`<div style="color:${c};text-shadow:0 0 18px ${c},0 3px 8px #000">${esc(t)}</div>`;clearTimeout(hypeT);hypeT=setTimeout(()=>el.innerHTML='',2100)}
+let MAPIMG=null;export function setMapImage(c){MAPIMG=c}
+export function openBigMap(){if(S.ui||S.phone)return;openP('map',()=>`<div class="phead"><h2>Haze County</h2><div class="sp"></div><span class="note" style="margin-right:10px">M to close</span><button class="x" ${h(closePanel)}>✕</button></div><canvas id="bmc" width="1024" height="1024"></canvas><div class="note" style="padding:0 16px 12px"><b style="color:#f2c230">●</b> meets · <b style="color:#6ef2c9">●</b> safehouse · <b style="color:#ff9a3c">●</b> shops · <b style="color:#7fdc4a">●</b> wild weed · <b style="color:#ff6b6b">Hospital</b> is crawling with the dead · stay inside the wall</div>`);panel().querySelector('.pbox').classList.add('mapbox');drawMap($('#bmc'));sfx('open')}
+const blipCol={order:'#f2c230',home:'#6ef2c9',shop:'#ff9a3c',zombie:'#ff4a4a',soldier:'#5cc8ff',evac:'#9dff5c',weed:'#7fdc4a'};
+let miniT=0;
+function drawMini(dt){
+  miniT-=dt;if(miniT>0)return;miniT=1/30;const c=$('#mini');if(!c||!MAPIMG)return;const x=c.getContext('2d'),N=c.width,R=N/2,rng=58,k=R/rng,mk=MAPIMG.width/244;
+  x.save();x.clearRect(0,0,N,N);x.beginPath();x.arc(R,R,R,0,7);x.clip();x.fillStyle='#0b0f0c';x.fillRect(0,0,N,N);
+  x.translate(R,R);x.rotate(PL.yaw);x.globalAlpha=.92;x.drawImage(MAPIMG,(PL.x-rng*1.5+122)*mk,(PL.z-rng*1.5+122)*mk,rng*3*mk,rng*3*mk,-rng*1.5*k,-rng*1.5*k,rng*3*k,rng*3*k);x.globalAlpha=1;
+  const blip=(wx,wz,col,r=7,edge=false)=>{let dx=(wx-PL.x)*k,dz=(wz-PL.z)*k;const l=Math.hypot(dx,dz);if(l>R-10){if(!edge)return;dx*=(R-10)/l;dz*=(R-10)/l}x.fillStyle=col;x.shadowColor=col;x.shadowBlur=8;x.beginPath();x.arc(dx,dz,r,0,7);x.fill();x.shadowBlur=0};
+  for(const a of S.actors){if(!a.alive)continue;if(a.kind==='zombie'&&Math.hypot(a.x-PL.x,a.z-PL.z)<40)blip(a.x,a.z,blipCol.zombie,a.st==='chase'?7:5);else if(a.kind==='soldier')blip(a.x,a.z,blipCol.soldier,6)}
+  if(W.safe)blip(W.safe.front[0],W.safe.front[1],blipCol.home,9,true);
+  for(const o of S.g.orders)if(o.status==='active')blip(o.sx,o.sz,blipCol.order,10,true);
+  if(S.g.ticket&&W.helipad)blip(W.helipad[0],W.helipad[1],blipCol.evac,10,true);
+  x.restore();
+  x.fillStyle='#fff';x.beginPath();x.moveTo(R,R-13);x.lineTo(R+9,R+10);x.lineTo(R,R+5);x.lineTo(R-9,R+10);x.closePath();x.fill();
+  x.save();x.translate(R,R);x.rotate(PL.yaw);x.fillStyle='#9dff5c';x.font='800 26px Barlow Semi Condensed, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('N',0,-R+20);x.restore();
+}
+let lastHigh='';
+function drawHigh(){const [lo,nm,col]=highLevel();const el=$('#highm');if(PL.high<1){if(lastHigh!=='x'){el.classList.add('hide');lastHigh='x'}return}
+  if(lastHigh!==nm){lastHigh=nm;el.classList.remove('hide');$('#hlt').textContent=nm+(nm==='LIFTED'||nm==='BAKED'?' · +20% dmg · +10% prices':nm==='COOKED'?' · slow · bad haggling':'');$('#hlt').style.color=col;$('#hlicon').innerHTML=leafSVG(col)}
+  $('#hlb').style.width=Math.min(100,PL.high/1.3)+'%'}
 // ---------- toasts / big ----------
 export function toast(t,k=''){const el=document.createElement('div');el.className='toast '+k;el.innerHTML=t;const c=$('#toasts');c.prepend(el);while(c.children.length>5)c.lastChild.remove();setTimeout(()=>{el.style.transition='opacity .5s';el.style.opacity='0';setTimeout(()=>el.remove(),500)},4200)}
 let bigT=0;export function big(a,b=''){$('#big').innerHTML=`<div class="a">${a}</div>${b?`<div class="b">${b}</div>`:''}`;clearTimeout(bigT);bigT=setTimeout(()=>$('#big').innerHTML='',3200)}
@@ -74,7 +99,7 @@ export function updateHUD(dt,cam){
     $('#heat i').style.width=g.heat+'%';$('#heatc').style.display=g.heat>1?'':'none';
     renderObj();
   }
-  updateCompass(cam);updateWaypoints(cam);updateBubbles(cam);updateLook();
+  updateCompass(cam);updateWaypoints(cam);updateBubbles(cam);updateLook();drawMini(dt);drawHigh();
 }
 function activeOrders(){return S.g.orders.filter(o=>o.status==='active')}
 function renderObj(){
@@ -161,7 +186,7 @@ export function openDeal(a,o){
   if(a.role==='decoy'){shoo(a);g.heat=Math.min(100,g.heat+3);sfx('bad');toast(`Wrong person. Check the outfit: <b>${esc(describe(o.look))}</b>`,'bad');return}
   const st={sel:null,ask:0,counter:null,said:pick(CUST_LINES.hello)};
   const vs=products();const ok=vs.filter(([s])=>s.n>=o.qty);st.sel=ok.length?ok.sort((x,y)=>E.matchScore(cid,y[0].fx)-E.matchScore(cid,x[0].fx)||E.productValue(y[0])-E.productValue(x[0]))[0][1]:null;
-  const fair=()=>st.sel!=null?E.willing(cid,g.inv[st.sel],o.qty):0;
+  const fair=()=>st.sel!=null?E.willing(cid,g.inv[st.sel],o.qty)*highPrice():0;
   st.ask=Math.round(fair()*.88);
   say(a,st.said,6);
   const render=()=>{
@@ -182,7 +207,7 @@ export function openDeal(a,o){
     if(a.role==='narc'){E.take(g.inv,s=>s===it,o.qty);closePanel();narcBust(a);return}
     E.take(g.inv,s=>s===it,o.qty);const m=E.matchScore(cid,copy.fx);
     if(o.temp){const cs=g.cust[cid];cs.walkT=g.t+360}
-    E.dealDone(o,copy,o.qty,price,m);sfx('cash');
+    g.streak=(g.streak||0)+1;const bonus=Math.round(price*Math.min(.25,(g.streak-1)*.05));E.dealDone(o,copy,o.qty,price+bonus,m);sfx('cash');if(g.streak>=2)hype(`DEAL STREAK x${g.streak}${bonus?'  +'+money(bonus):''}`,'#f2c230');
     say(a,m>.6?pick(CUST_LINES.good):pick(CUST_LINES.meh),4);
     toast(`+${money(price)} from ${esc(c.n)}`,'good');closePanel();
     if(!o.temp){for(const b of meetActors(o))leaveActor(b)}else leaveActor(a);
@@ -191,7 +216,7 @@ export function openDeal(a,o){
   const offer=()=>{const W_=fair();const p=E.acceptChance(W_,st.ask);
     if(Math.random()<p){finish(st.ask);return}
     o.tries=(o.tries||0)+1;sfx('bad');
-    if(o.tries>=3||p<=0.02&&o.tries>=2){closePanel();say(a,pick(['Forget it.','You’re dreaming.','I’m out.']),4);if(!o.temp){E.closeOrder(o,false);for(const b of meetActors(o))leaveActor(b)}else{g.cust[cid].walkT=g.t+240;leaveActor(a)}toast(`${esc(c.n)} walked off. Too greedy.`,'bad');return}
+    if(o.tries>=3||p<=0.02&&o.tries>=2){closePanel();say(a,pick(['Forget it.','You’re dreaming.','I’m out.']),4);if(!o.temp){E.closeOrder(o,false);for(const b of meetActors(o))leaveActor(b)}else{g.cust[cid].walkT=g.t+240;leaveActor(a)}toast(`${esc(c.n)} walked off. Too greedy.`,'bad');g.streak=0;return}
     st.counter=Math.round(W_*rr(.9,1.04));rerender('deal',render)};
   openP('deal',render);
 }
@@ -320,7 +345,7 @@ export function renderPhone(){
   else if(phTab==='cust'){body=`<h3>Contacts</h3>`+Object.entries(CUST).map(([id,c])=>{const cs=g.cust[id];if(!cs.on)return `<div class="msg" style="opacity:.55"><div style="display:flex;gap:10px;align-items:center"><div class="av" style="background:#333;color:#888">?</div><div><b>Unknown</b><div class="note">Find them around town and give a free sample.</div></div></div></div>`;
       return `<div class="msg"><div style="display:flex;gap:10px;align-items:center"><div class="av" style="background:${custCol(id)}">${c.n[0]}</div><div style="flex:1"><b>${esc(c.n)}</b><div class="note">${esc(c.bio)}</div></div></div><div style="margin-top:6px;font-size:12.5px">Likes: ${c.pref.map(f=>cs.known.includes(f)||cs.deals>2?`<span class="fxc" style="background:${FX[f].c}">${FX[f].n}</span>`:'<span class="fxc" style="background:#444;color:#aaa">?</span>').join(' ')} · min ${QN[c.q]}</div><div style="display:flex;gap:10px;margin-top:6px;font-size:12px;color:#9aa0a6"><span>Deals ${cs.deals}</span><span>Hooked ${Math.round(cs.add*100)}%</span><span>Today’s fit: <b style="color:#e9e7e1">${esc(describe(cs.look))}</b></span></div></div>`}).join('')}
   else if(phTab==='rec'){const rs=Object.values(g.recipes);body=`<h3>Recipes</h3><div class="note" style="margin-bottom:8px">Every mix you discover is saved here.</div>`+(rs.length?rs.sort((a,b)=>b.val-a.val).map(r=>`<div class="msg"><div class="h"><b>${esc(r.name)}</b><span>${money(r.val)}/cart</span></div>${fxChips(r.fx)}<div class="note" style="margin-top:4px">${esc(STRAINS[r.strain].n)} · ${esc(r.from.split('+').map((x,i,arr)=>i===arr.length-1?ING[x]?.n||x:x.split(',').map(f=>FX[f]?.n||f).join(' ')).join(' + '))}</div></div>`).join(''):'<div class="note">No recipes yet. Use the mixing station.</div>')}
-  else if(phTab==='map'){body=`<h3>Map</h3><canvas id="mapc" width="520" height="520"></canvas><div class="note" style="margin-top:6px">Yellow: meets · Green: home · Orange: shops · Red: danger zones</div>`}
+  else if(phTab==='map'){body=`<h3>Haze County</h3><canvas id="mapc" width="720" height="720"></canvas><div class="note" style="margin-top:6px">Press <b>M</b> for the full map. <b style="color:#f2c230">●</b> meets · <b style="color:#6ef2c9">●</b> home · <b style="color:#ff9a3c">●</b> shops · <b style="color:#ff8a8a">Hospital</b> is crawling with the dead</div>`}
   else if(phTab==='help'){body=`<h3>Field Guide</h3><div class="msg"><b>Stats</b><div class="note">Deals ${g.stats.deals} · Earned ${money(g.stats.earned)} · Kills ${g.stats.kills} · Mixed ${g.stats.mixed} · Busts ${g.stats.busts}</div></div>
     <div class="msg"><b>How deals work</b><div class="note">Accept an order, then go to the meet. Several people hang around: only one matches the outfit in the text exactly. Look at people to read their outfit. Thieves look close but not exact. From ${REP[2].n} on, undercover narcs copy the outfit perfectly but wear an <b>earpiece</b>. Set your price: greedy prices make them walk.</div></div>
     <div class="msg"><b>Effects on the dead (haze grenades)</b><div class="note">${Object.entries(FX).filter(([k,f])=>f.z).map(([k,f])=>`<span style="color:${f.c};font-weight:800">${f.n}</span> ${FXDESC[f.z]}`).join(' · ')}</div></div>
@@ -331,21 +356,25 @@ export function renderPhone(){
 }
 const BLK=[['Houses','Church','Motel','Militia'],['Safehouse','Downtown','Park','Rocco’s'],['Trailers','Pharmacy/Bar','School','Warehouse'],['Houses','Gas-N-Go','Hospital','Burned']];
 function drawMap(c){
-  if(!c)return;const x=c.getContext('2d'),s=c.width;const k=s/240,tx=v=>(v+120)*k;
-  x.fillStyle='#1a2420';x.fillRect(0,0,s,s);
-  x.fillStyle='#2b3036';for(let r=0;r<5;r++){const v=roadC(r);x.fillRect(tx(v-5),tx(-116),10*k,232*k);x.fillRect(tx(-116),tx(v-5),232*k,10*k)}
-  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const n=BLK[j][i];x.fillStyle=n==='Hospital'?'#4a2424':n==='Militia'?'#3a3f2a':n==='Park'?'#24402a':n==='Safehouse'?'#1f4a3a':'#30343a';x.fillRect(tx(BX(i)),tx(BX(j)),40*k,40*k);x.fillStyle='rgba(233,231,225,.75)';x.font=`700 ${11*k/2.1}px Barlow Semi Condensed, sans-serif`;x.textAlign='center';x.fillText(n,tx(BX(i)+20),tx(BX(j)+21))}
-  x.strokeStyle='#c9a227';x.lineWidth=2;x.setLineDash([6,4]);x.strokeRect(tx(-116),tx(-116),232*k,232*k);x.setLineDash([]);
-  const dot=(px,pz,col,r=6,label)=>{x.fillStyle=col;x.beginPath();x.arc(tx(px),tx(pz),r,0,7);x.fill();if(label){x.fillStyle='#fff';x.font='700 12px Barlow Semi Condensed, sans-serif';x.fillText(label,tx(px),tx(pz)-9)}};
-  for(const sp of S.spots)dot(sp.x,sp.z,'rgba(242,194,48,.35)',4);
-  if(W.safe)dot(W.safe.front[0],W.safe.front[1],'#6ef2c9',7,'HOME');
-  for(const k2 of ['gas','rocco'])if(W.shops[k2])dot(W.shops[k2].stand[0],W.shops[k2].stand[1],'#ff9a3c',6,k2==='gas'?'Gas-N-Go':'Rocco');
-  for(const o of S.g.orders.filter(o=>o.status==='active'))dot(o.sx,o.sz,'#f2c230',8,CUST[o.cid].n.split(' ')[0]);
-  if(S.g.ticket&&W.helipad)dot(W.helipad[0],W.helipad[1],'#9dff5c',8,'EVAC');
-  // player arrow
-  x.save();x.translate(tx(PL.x),tx(PL.z));x.rotate(-PL.yaw);x.fillStyle='#fff';x.beginPath();x.moveTo(0,-10);x.lineTo(7,8);x.lineTo(0,4);x.lineTo(-7,8);x.closePath();x.fill();x.restore();
+  if(!c)return;const x=c.getContext('2d'),s=c.width;const k=s/244,tx=v=>(v+122)*k;
+  x.fillStyle='#0b0f0c';x.fillRect(0,0,s,s);if(MAPIMG){x.drawImage(MAPIMG,0,0,s,s);x.fillStyle='rgba(8,20,12,.25)';x.fillRect(0,0,s,s)}
+  x.strokeStyle='rgba(157,255,92,.08)';x.lineWidth=1;for(let i=0;i<=s;i+=s/12){x.beginPath();x.moveTo(i,0);x.lineTo(i,s);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(s,i);x.stroke()}
+  x.textAlign='center';
+  const fs=Math.max(11,s/52);x.font=`800 ${fs}px Barlow Semi Condensed, sans-serif`;x.textBaseline='middle';
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const n=BLK[j][i].toUpperCase();const col=n==='HOSPITAL'?'#ff6b6b':n==='MILITIA'?'#f2c230':n==='SAFEHOUSE'?'#6ef2c9':'#e9f7df';
+    const cx=tx(BX(i)+20),cy=tx(BX(j)+3.2),w=x.measureText(n).width+fs*.9,hh=fs*1.45;
+    x.fillStyle='rgba(6,12,8,.78)';x.beginPath();x.roundRect(cx-w/2,cy-hh/2,w,hh,hh/2);x.fill();x.strokeStyle=col;x.globalAlpha=.6;x.lineWidth=1.5;x.stroke();x.globalAlpha=1;x.fillStyle=col;x.fillText(n,cx,cy+1)}
+  x.textBaseline='alphabetic';
+  x.strokeStyle='#c9a227';x.lineWidth=3;x.setLineDash([8,5]);x.strokeRect(tx(-116),tx(-116),232*k,232*k);x.setLineDash([]);
+  const pin=(px,pz,col,label,r=7)=>{x.save();x.shadowColor=col;x.shadowBlur=12;x.fillStyle=col;x.beginPath();x.arc(tx(px),tx(pz),r,0,7);x.fill();x.restore();x.strokeStyle='#111';x.lineWidth=2;x.beginPath();x.arc(tx(px),tx(pz),r,0,7);x.stroke();if(label){x.font='800 13px Barlow Semi Condensed, sans-serif';x.lineWidth=3;x.strokeStyle='#000';x.strokeText(label,tx(px),tx(pz)-r-5);x.fillStyle='#fff';x.fillText(label,tx(px),tx(pz)-r-5)}};
+  for(const sp of S.spots)pin(sp.x,sp.z,'rgba(242,194,48,.5)',null,4);
+  for(const p of FL.patches)if(p.day!==E.dayOf(S.g.t))pin(p.x,p.z,'#7fdc4a',null,4);
+  if(W.safe)pin(W.safe.front[0],W.safe.front[1],'#6ef2c9',null,8);
+  for(const k2 of ['gas','rocco'])if(W.shops[k2])pin(W.shops[k2].stand[0],W.shops[k2].stand[1],'#ff9a3c',null,7);
+  for(const o of S.g.orders.filter(o=>o.status==='active'))pin(o.sx,o.sz,'#f2c230',CUST[o.cid].n.split(' ')[0].toUpperCase(),9);
+  if(S.g.ticket&&W.helipad)pin(W.helipad[0],W.helipad[1],'#9dff5c','EVAC',9);
+  x.save();x.translate(tx(PL.x),tx(PL.z));x.rotate(-PL.yaw);x.fillStyle='#fff';x.shadowColor='#9dff5c';x.shadowBlur=10;x.beginPath();x.moveTo(0,-12);x.lineTo(8,9);x.lineTo(0,4);x.lineTo(-8,9);x.closePath();x.fill();x.restore();
 }
-
 // ---------- screens ----------
 export function showScreen(id,html){for(const s of ['title','pause','dead','win'])$('#'+s).classList.toggle('hide',s!==id);if(id&&html!=null){H=[];$('#'+id).innerHTML=html}}
 export function hideScreens(){for(const s of ['title','pause','dead','win'])$('#'+s).classList.add('hide')}

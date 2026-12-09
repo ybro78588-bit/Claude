@@ -90,6 +90,8 @@ button{font-family:var(--f);cursor:pointer;color:inherit}
 #fade{position:fixed;inset:0;background:#000;pointer-events:none;z-index:30;opacity:0;transition:opacity .6s}
 /* ---------- panels ---------- */
 #panel{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);backdrop-filter:blur(2px)}
+.pbox.mapbox{width:auto;max-width:none;background:#0b0f0c;border-color:rgba(157,255,92,.35)}
+#bmc{display:block;width:min(80vh,92vw);height:min(80vh,92vw);margin:0 14px 10px;border-radius:12px;box-shadow:0 0 0 1px rgba(157,255,92,.25),0 0 40px rgba(157,255,92,.12)}
 .pbox{width:min(880px,94vw);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .phead{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:1}
 .phead h2{font-family:var(--st);font-weight:400;font-size:26px;letter-spacing:1px}
@@ -161,10 +163,44 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .stats div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:8px;padding:10px}
 .stats b{display:block;font-size:24px}.stats small{color:var(--dim);font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:1px}
 .set{display:grid;grid-template-columns:120px 1fr;gap:10px 14px;align-items:center;text-align:left;width:min(420px,86vw);margin:10px 0 18px;font-weight:700}
-#load{position:fixed;inset:0;z-index:40;background:#07090a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:var(--st);font-size:30px;letter-spacing:2px;color:var(--acc)}
-#load .lb{width:240px;height:4px;background:#1a1e22;border-radius:2px;overflow:hidden}#load .lb i{display:block;height:100%;width:30%;background:var(--acc);animation:lb 1s ease-in-out infinite alternate}
-@keyframes lb{to{margin-left:70%}}
 #clickto{position:fixed;left:50%;top:58%;transform:translateX(-50%);z-index:6;font-weight:800;font-size:18px;background:rgba(10,12,14,.8);padding:10px 18px;border-radius:8px;border:1px solid var(--line);pointer-events:none}
+
+#load{position:fixed;inset:0;z-index:40;background:radial-gradient(ellipse at 50% 60%,#12301a 0%,#0a1410 45%,#050807 100%);display:block;overflow:hidden;font-family:var(--f);transition:opacity .9s}
+#load.out{opacity:0;pointer-events:none}
+.smk{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.smk i{position:absolute;bottom:-50vmax;width:70vmax;height:70vmax;border-radius:50%;background:radial-gradient(circle,rgba(157,255,92,.16),rgba(157,255,92,0) 62%);animation:rise 16s linear infinite;filter:blur(8px)}
+.smk i:nth-child(2n){background:radial-gradient(circle,rgba(200,107,255,.14),rgba(200,107,255,0) 62%);animation-duration:21s}
+.smk i:nth-child(3n){background:radial-gradient(circle,rgba(110,242,201,.12),rgba(110,242,201,0) 62%);animation-duration:18s}
+.smk i:nth-child(1){left:-20vmax;animation-delay:0s}.smk i:nth-child(2){left:10vmax;animation-delay:-4s}.smk i:nth-child(3){left:40vmax;animation-delay:-9s}.smk i:nth-child(4){left:65vmax;animation-delay:-2s}.smk i:nth-child(5){left:-5vmax;animation-delay:-12s}.smk i:nth-child(6){left:30vmax;animation-delay:-7s}.smk i:nth-child(7){left:55vmax;animation-delay:-15s}.smk i:nth-child(8){left:80vmax;animation-delay:-10s}
+@keyframes rise{0%{transform:translateY(0) scale(.7) rotate(0);opacity:0}15%{opacity:1}100%{transform:translateY(-170vh) scale(1.8) rotate(160deg);opacity:0}}
+.lc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center}
+.leaf svg{width:clamp(110px,18vmin,190px);height:auto;filter:drop-shadow(0 0 18px rgba(157,255,92,.8)) drop-shadow(0 0 40px rgba(157,255,92,.4));animation:lspin 6s ease-in-out infinite}
+@keyframes lspin{0%,100%{transform:rotateY(0) scale(1)}50%{transform:rotateY(180deg) scale(1.08)}}
+.lt{font-family:var(--st);font-size:clamp(52px,11vw,130px);line-height:.95;letter-spacing:4px;color:#fff;text-shadow:0 0 30px rgba(157,255,92,.6),3px 0 0 rgba(255,60,180,.5),-3px 0 0 rgba(60,220,255,.5);animation:glitch 3.2s infinite}
+.lt span{color:var(--acc)}
+@keyframes glitch{0%,92%,100%{transform:none;text-shadow:0 0 30px rgba(157,255,92,.6),3px 0 0 rgba(255,60,180,.5),-3px 0 0 rgba(60,220,255,.5)}93%{transform:translate(4px,-2px) skewX(-6deg);text-shadow:-8px 0 0 rgba(255,60,180,.8),8px 0 0 rgba(60,220,255,.8)}95%{transform:translate(-5px,2px);text-shadow:6px 0 0 rgba(255,60,180,.8),-6px 0 0 rgba(60,220,255,.8)}97%{transform:none}}
+.ls{font-weight:800;letter-spacing:6px;text-transform:uppercase;color:var(--acc2);font-size:clamp(12px,1.8vw,18px);margin-bottom:22px;text-shadow:0 0 12px rgba(110,242,201,.6)}
+.lb{width:min(460px,80vw);height:8px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;box-shadow:0 0 0 1px rgba(157,255,92,.25)}
+.lb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6ef2c9,#9dff5c,#c86bff);box-shadow:0 0 16px #9dff5c;transition:width .35s}
+.lrow{width:min(460px,80vw);display:flex;justify-content:space-between;font-weight:700;font-size:14px;color:#b8c4bc;letter-spacing:1px}
+#lpct{color:var(--acc)}
+#ltip{max-width:520px;font-size:15px;color:#e8e2d4;min-height:44px;margin-top:10px;font-style:italic;opacity:.85}
+#lgo{margin-top:18px;font-family:var(--st);font-size:clamp(22px,3.2vw,34px);letter-spacing:3px;padding:16px 40px;border-radius:12px;border:2px solid var(--acc);background:rgba(157,255,92,.12);color:#fff;text-shadow:0 0 12px #9dff5c;box-shadow:0 0 30px rgba(157,255,92,.35),inset 0 0 20px rgba(157,255,92,.2);animation:pulse 1.4s ease-in-out infinite;cursor:pointer}
+#lgo:hover{background:rgba(157,255,92,.25)}
+@keyframes pulse{50%{transform:scale(1.06);box-shadow:0 0 50px rgba(157,255,92,.6),inset 0 0 26px rgba(157,255,92,.3)}}
+#title .emb svg{width:clamp(70px,10vmin,110px);filter:drop-shadow(0 0 14px rgba(157,255,92,.8));animation:lspin 8s ease-in-out infinite}
+#title .logo{animation:glitch 4s infinite}
+#mini{position:absolute;right:14px;top:60px;width:176px;height:176px;border-radius:50%;border:2px solid rgba(157,255,92,.55);box-shadow:0 0 18px rgba(0,0,0,.6),0 0 12px rgba(157,255,92,.25);background:#0b0f0c;overflow:hidden}
+#toasts{top:248px!important}
+#highm{margin-bottom:8px}
+#highm .hl{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;letter-spacing:1px}
+#highm .hl svg{width:18px;height:18px;filter:drop-shadow(0 0 4px #9dff5c)}
+#highm .bar i{background:linear-gradient(90deg,#6ef2c9,#9dff5c,#c86bff,#ff5ab4)}
+#hype{position:absolute;left:50%;top:64%;transform:translateX(-50%);font-family:var(--st);font-size:clamp(26px,4vw,46px);letter-spacing:2px;white-space:nowrap;pointer-events:none}
+#hype div{animation:hypein .25s ease-out,hypeout .6s ease-in 1.4s forwards}
+@keyframes hypein{from{transform:scale(2.2) rotate(-6deg);opacity:0}}
+@keyframes hypeout{to{transform:translateY(-30px);opacity:0}}
+body.touch #mini{width:120px;height:120px;top:52px}
 /* ---------- touch ---------- */
 #touch{position:fixed;inset:0;z-index:6;pointer-events:none}
 #touch .stick{position:absolute;left:28px;bottom:120px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.18);pointer-events:auto}
@@ -179,7 +215,10 @@ body.touch #top .chip{padding:4px 7px;font-size:13px}body.touch #ammo{bottom:200
 </style>
 </head>
 <body>
-<div id="load"><div>HAZE COUNTY</div><div class="lb"><i></i></div><div id="loadmsg" style="font-family:var(--f);font-size:14px;color:#9aa0a6;letter-spacing:1px">Building the town...</div></div>
+<div id="load"><div class="smk"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="lc"><div class="leaf" id="lleaf"></div><div class="lt">HAZE <span>COUNTY</span></div><div class="ls">grow it · mix it · smoke it · survive it</div>
+  <div class="lb"><i id="lbar"></i></div><div class="lrow"><span id="loadmsg">Rolling up the town...</span><span id="lpct">0%</span></div><div id="ltip"></div>
+  <button id="lgo" class="hide">CLICK TO LIGHT UP</button></div></div></div>
 <div id="hud" class="hide">
   <div id="compass"><div class="tick"></div><div id="cmp"></div></div>
   <div id="obj"></div>
@@ -196,7 +235,8 @@ body.touch #top .chip{padding:4px 7px;font-size:13px}body.touch #ammo{bottom:200
   <div id="prompt"></div>
   <div id="inspect" class="hide"></div>
   <div id="big"></div>
-  <div id="bars"><div id="buffs"></div><div class="blab"><span>HEALTH</span><span id="hpt"></span></div><div class="bar" id="hpb"><i></i></div><div class="blab"><span>STAMINA</span></div><div class="bar" id="stb"><i></i></div></div>
+  <canvas id="mini" width="352" height="352"></canvas><div id="hype"></div>
+  <div id="bars"><div id="highm" class="hide"><div class="hl"><span id="hlicon"></span><span id="hlt">SOBER</span></div><div class="bar"><i id="hlb"></i></div></div><div id="buffs"></div><div class="blab"><span>HEALTH</span><span id="hpt"></span></div><div class="bar" id="hpb"><i></i></div><div class="blab"><span>STAMINA</span></div><div class="bar" id="stb"><i></i></div></div>
   <div id="hname"></div>
   <div id="hotbar"></div>
   <div id="ammo"></div>
@@ -207,10 +247,10 @@ body.touch #top .chip{padding:4px 7px;font-size:13px}body.touch #ammo{bottom:200
 <div id="panel" class="hide"></div>
 <div id="phone" class="hide"></div>
 <div id="title" class="screen hide">
-  <div class="logo">HAZE <span>COUNTY</span></div>
-  <div class="tag">Quarantine Day 40 · Grow it · Mix it · Vape it · Survive it</div>
+  <div class="emb" id="temb"></div><div class="logo">HAZE <span>COUNTY</span></div>
+  <div class="tag">Quarantine Day 40 · Grow it · Mix it · Smoke it · Survive it</div>
   <div class="menu" id="tmenu"></div>
-  <div class="ctrls"><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>C</kbd> crouch · <kbd>Space</kbd> jump · <kbd>Mouse</kbd> look · <kbd>LMB</kbd> attack / use · <kbd>RMB</kbd> zoom<br><kbd>E</kbd> interact · <kbd>1-8</kbd>/<kbd>Wheel</kbd> hotbar · <kbd>F</kbd> flashlight · <kbd>R</kbd> reload · <kbd>Q</kbd> quick vape · <kbd>G</kbd> throw haze grenade<br><kbd>P</kbd>/<kbd>Tab</kbd> phone · <kbd>I</kbd> bag · <kbd>Esc</kbd> pause</div>
+  <div class="ctrls"><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>C</kbd> crouch · <kbd>Space</kbd> jump · <kbd>Mouse</kbd> look · <kbd>LMB</kbd> attack / use · <kbd>RMB</kbd> zoom<br><kbd>E</kbd> interact · <kbd>1-8</kbd>/<kbd>Wheel</kbd> hotbar · <kbd>F</kbd> flashlight · <kbd>R</kbd> reload · <kbd>Q</kbd> quick vape · <kbd>G</kbd> throw haze grenade<br><kbd>P</kbd>/<kbd>Tab</kbd> phone · <kbd>M</kbd> map · <kbd>I</kbd> bag · <kbd>Esc</kbd> pause</div>
 </div>
 <div id="pause" class="screen hide"></div>
 <div id="dead" class="screen hide"></div>

@@ -19,4 +19,4 @@ export const S={
 export const KEYS={};
 export const MOUSE={dx:0,dy:0,l:false,r:false,lp:false,rp:false};
 // cross-module callbacks, filled in by ui/main
-export const BUS={say(){},hurt(){},bust(){},toast(){},big(){},kill(){},snatch(){},sfx3(){},flash(){},flash3(){},blood(){},noise(x,z,r){S.noises.push({x,z,r,t:S.rt})},pickup(){}};
+export const BUS={say(){},hurt(){},bust(){},toast(){},big(){},kill(){},snatch(){},sfx3(){},flash(){},flash3(){},blood(){},noise(x,z,r){S.noises.push({x,z,r,t:S.rt})},pickup(){},hype(){}};

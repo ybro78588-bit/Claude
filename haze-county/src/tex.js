@@ -258,3 +258,36 @@ export function doorTex(kind){R=mulberry32(kind.length);const W=128,H=256,c=cv(W
   return tex(c,{rep:false})}
 export function rollDoor(){const W=256,H=256,c=cv(W,H),x=c.getContext('2d');x.fillStyle='#8a8d90';x.fillRect(0,0,W,H);for(let y=0;y<H;y+=12){x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,y+9,W,3)}noise(x,W,H,20);blotches(x,W,H,6,'rgba(120,60,20,A)',10,40,.35);return tex(c)}
 export function plaster(base='#cfc8b8'){R=mulberry32(base.length*3);const s=256,c=cv(s,s),x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,s,s);noise(x,s,s,12);blotches(x,s,s,6,'rgba(60,50,30,A)',20,60,.15);return tex(c)}
+// ---------- weed flair ----------
+export function drawLeaf(x,cx,cy,s,fill,stroke){
+  x.save();x.translate(cx,cy);x.fillStyle=fill;if(stroke){x.strokeStyle=stroke;x.lineWidth=s*.035}
+  const L=[[-80,.42],[-55,.68],[-28,.9],[0,1],[28,.9],[55,.68],[80,.42]];
+  for(const [a,l] of L){x.save();x.rotate(a*Math.PI/180);const h=s*l,w=s*.13*l+s*.02;x.beginPath();x.moveTo(0,0);
+    for(let i=0;i<=10;i++){const t=i/10,yy=-h*t,ww=w*Math.sin(Math.PI*Math.pow(t,.8))*(i%2?1.12:.92);x.lineTo(ww,yy)}
+    for(let i=10;i>=0;i--){const t=i/10,yy=-h*t,ww=w*Math.sin(Math.PI*Math.pow(t,.8))*(i%2?1.12:.92);x.lineTo(-ww,yy)}
+    x.closePath();x.fill();if(stroke)x.stroke();x.restore()}
+  x.fillRect(-s*.02,0,s*.04,s*.25);x.restore();
+}
+export function leafTex(color='#9dff5c',glow=true){const c=cv(256,256),x=c.getContext('2d');if(glow){x.shadowColor=color;x.shadowBlur=26}drawLeaf(x,128,170,120,color);return tex(c,{rep:false})}
+export function billboard(kind){
+  const W=1024,H=420,c=cv(W,H),x=c.getContext('2d');const st='"Saira Stencil One", Impact, sans-serif';
+  const bgs={kush:['#0d2a14','#1f6b2c'],lifted:['#2a0d3a','#7a2ab8'],fog:['#0f1e28','#2a6a7a'],tweed:['#3a1a0a','#c96a1a'],dead:['#1a1a1a','#5a1a1a']};
+  const [a,b]=bgs[kind];const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(0,0,W,H);
+  for(let i=0;i<14;i++){x.globalAlpha=.08;drawLeaf(x,Math.random()*W,Math.random()*H+60,40+Math.random()*90,'#ffffff');}x.globalAlpha=1;
+  x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=12;
+  const T=(t,y,sz,col,al='left',xx=60)=>{x.font=`${sz}px ${st}`;x.fillStyle=col;x.textAlign=al;x.fillText(t,xx,y)};
+  if(kind==='kush'){drawLeaf(x,850,330,210,'#9dff5c');T('KUSH KORNER',120,110,'#9dff5c');T('OPEN THROUGH THE APOCALYPSE',190,46,'#ffffff');T('Fog Kush · Sour Static · Ghost OG',260,38,'#e3ffd0');T('EXIT 4 · DOWNTOWN',360,40,'#f2c230')}
+  if(kind==='lifted'){T('STAY LIFTED.',140,120,'#ff8fd6');T('STAY ALIVE.',260,120,'#ffffff');T('The dead can’t catch what they can’t see.',340,34,'#e8d0ff');drawLeaf(x,900,300,160,'#c86bff')}
+  if(kind==='fog'){T('FOG KUSH',130,130,'#bff4ff');T('ZOMBIE-APPROVED*',210,56,'#ffffff');T('*not approved by zombies',380,26,'#9ab');drawLeaf(x,860,320,190,'#7fd1ff')}
+  if(kind==='tweed'){T('QUARANTINE?',130,100,'#ffe0a0');T('MORE LIKE',220,70,'#ffffff');T('QUARANTWEED',330,118,'#9dff5c')}
+  if(kind==='dead'){T('THE DEAD',130,120,'#ff6a5a');T('DON’T SMOKE.',250,120,'#ffffff');T('BE BETTER THAN THE DEAD.',340,38,'#ddd');drawLeaf(x,880,300,150,'#9dff5c')}
+  x.shadowBlur=0;x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=10;x.strokeRect(5,5,W-10,H-10);
+  return tex(c,{rep:false});
+}
+export function towerTex(){const W=1024,H=256,c=cv(W,H),x=c.getContext('2d');x.fillStyle='#5f9a7a';x.fillRect(0,0,W,H);
+  for(let i=0;i<W;i+=64){x.fillStyle='rgba(0,0,0,.08)';x.fillRect(i,0,3,H)}
+  x.fillStyle='rgba(60,40,20,.25)';for(let i=0;i<30;i++)x.fillRect(Math.random()*W,Math.random()*H*.3+H*.55,2+Math.random()*3,20+Math.random()*60);
+  x.font='92px "Saira Stencil One", Impact, sans-serif';x.textAlign='center';x.fillStyle='#f4f1e8';x.fillText('HAZE COUNTY',W*.25,150);x.fillText('HAZE COUNTY',W*.75,150);
+  drawLeaf(x,W*.5,190,90,'#1f3a28');drawLeaf(x,0,190,90,'#1f3a28');drawLeaf(x,W,190,90,'#1f3a28');
+  x.font='40px "Saira Stencil One", Impact, sans-serif';x.fillStyle='#1f3a28';x.fillText('EST. 1971 · HIGHEST TOWN IN THE STATE',W*.25,215);x.fillText('EST. 1971 · HIGHEST TOWN IN THE STATE',W*.75,215);
+  return tex(c,{rep:false})}
